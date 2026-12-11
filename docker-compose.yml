@@ -19,7 +19,8 @@ services:
     networks:
       sanic:
     ports:
-      - "8020:8020"
+      # solo localhost: Sanic entra por la red `sanic`; el puerto es para curl en desarrollo
+      - "127.0.0.1:8020:8020"
     volumes:
       - ./app.py:/srv/app.py
       # anti-spoofing (MiniFASNet de Silent-Face, convertido a ONNX; ver models/README.md)

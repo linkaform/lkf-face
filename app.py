@@ -19,6 +19,11 @@ import os
 import threading
 import time
 
+# Tope de píxeles al decodificar (antes de importar cv2, que lo lee de aquí): un PNG
+# de pocos KB puede declarar 50000x50000 y reventar la RAM al abrirse.
+MAX_IMAGE_PIXELS = int(os.getenv("FACE_MAX_IMAGE_PIXELS", str(4096 * 4096)))
+os.environ["OPENCV_IO_MAX_IMAGE_PIXELS"] = str(MAX_IMAGE_PIXELS)
+
 import cv2
 import numpy as np
 from sanic import Sanic
@@ -27,6 +32,7 @@ from sanic.response import json
 MODELS = os.getenv("FACE_MODELS_DIR", "/srv/models")
 DEFAULT_THRESHOLD = float(os.getenv("FACE_THRESHOLD", "0.363"))
 MAX_IMAGE_BYTES = int(os.getenv("FACE_MAX_IMAGE_BYTES", str(2 * 1024 * 1024)))
+LOG_LIVE = os.getenv("FACE_LOG_LIVE", "0") == "1"
 
 app = Sanic("lkf_face")
 app.config.REQUEST_MAX_SIZE = MAX_IMAGE_BYTES * 2
@@ -117,9 +123,13 @@ def decode_image(b64):
         raise BadRequest("image_b64 no es base64 válido")
     if len(raw) > MAX_IMAGE_BYTES:
         raise BadRequest("Imagen demasiado grande")
-    img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    try:
+        img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error:
+        img = None
     if img is None:
-        raise BadRequest("No se pudo leer la imagen")
+        raise BadRequest("No se pudo leer la imagen (formato inválido o más de "
+                         f"{MAX_IMAGE_PIXELS} píxeles)")
     return img
 
 
@@ -190,8 +200,9 @@ def do_identify(body):
         out["match"] = best
         # Solo si hay match: es para auditar el turno, no hace falta en cada cuadro
         out["live"] = liveness(info["_img"], info["box"])
-        if out["live"]:
-            print(f"[live] {best['name']}: real={out['live']['real']} probs={out['live']['probs']} "
+        if out["live"] and LOG_LIVE:
+            # solo el id: el nombre de la persona no va a los logs
+            print(f"[live] id={best['id']}: real={out['live']['real']} probs={out['live']['probs']} "
                   f"({out['live']['ms']} ms)", flush=True)
     out.update({"box": info["box"], "box_rel": info["box_rel"], "face_ratio": info["face_ratio"],
                 "ms": round(ms + (time.perf_counter() - t0) * 1000, 1)})

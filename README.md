@@ -32,7 +32,8 @@ docker compose up -d --build
 curl -s localhost:8020/health
 ```
 
-Sanic lo alcanza en `http://lkf-face:8020`. El compose monta `app.py`, así que un
+Sanic lo alcanza en `http://lkf-face:8020`. El puerto del host solo escucha en
+`127.0.0.1`, y es para probar con curl. El compose monta `app.py`, así que un
 cambio de código solo pide `docker compose restart`. Si cambia `requirements.txt`
 o el `Dockerfile`, hay que hacer rebuild.
 
@@ -92,6 +93,8 @@ lista), responde 400 con `{"error": "..."}`.
 | `PORT` | `8020` | puerto HTTP |
 | `FACE_THRESHOLD` | `0.363` | umbral de coseno de SFace (el recomendado por opencv_zoo) |
 | `FACE_MAX_IMAGE_BYTES` | `2097152` (2 MB) | tamaño máximo de la imagen decodificada |
+| `FACE_MAX_IMAGE_PIXELS` | `16777216` (4096×4096) | píxeles máximos al decodificar; frena imágenes chicas en bytes pero enormes al abrirse |
+| `FACE_LOG_LIVE` | `0` | con `1`, loguea el resultado anti-spoofing de cada match (solo el `id`, nunca el nombre) |
 | `FACE_MODELS_DIR` | `/srv/models` | carpeta de los `.onnx` |
 
 El cuerpo de la petición puede pesar hasta el doble de `FACE_MAX_IMAGE_BYTES`, y ahí
