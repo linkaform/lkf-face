@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Store
+# modelos que baja el Dockerfile (no se versionan)
+models/yunet.onnx
+models/sface.onnx
+# pesos originales de PyTorch (solo para regenerar los .onnx)
+*.pth

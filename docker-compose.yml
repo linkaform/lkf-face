@@ -1,0 +1,27 @@
+# lkf-face local: un solo contenedor compartido, sin estado.
+#   docker compose up -d --build
+# Sanic lo alcanza como http://lkf-face:8020 por la red externa `sanic`.
+name: lkf-face
+
+networks:
+  sanic:
+    name: sanic
+    external: true
+
+services:
+  lkf-face:
+    container_name: lkf-face
+    hostname: lkf-face
+    # Imagen solo local, sin prefijo linkaform/ para que nunca se suba por error.
+    image: lkf-face:local
+    build: .
+    restart: "no"
+    networks:
+      sanic:
+    ports:
+      - "8020:8020"
+    volumes:
+      - ./app.py:/srv/app.py
+      # anti-spoofing (MiniFASNet de Silent-Face, convertido a ONNX; ver models/README.md)
+      - ./models/antispoof_2.7.onnx:/srv/models/antispoof_2.7.onnx:ro
+      - ./models/antispoof_4.0.onnx:/srv/models/antispoof_4.0.onnx:ro
